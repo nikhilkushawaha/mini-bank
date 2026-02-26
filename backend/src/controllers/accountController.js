@@ -1,6 +1,4 @@
-const mongoose = require('mongoose');
-const Account = require('../models/Account');
-const Transaction = require('../models/Transaction');
+const accountService = require('../services/AccountService');
 
 function isValidPositiveNumber(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -29,13 +27,9 @@ exports.createAccount = async (req, res) => {
       });
     }
 
-    const accountNo = await Account.generateUniqueAccountNo();
-
-    const account = await Account.create({
-      accountNo,
-      holderName: holderName.trim(),
-      balance: 0,
-      isKYCVerified: !!isKYCVerified,
+    const account = await accountService.createAccount({
+      holderName,
+      isKYCVerified,
     });
 
     return res.status(201).json({
@@ -55,7 +49,7 @@ exports.createAccount = async (req, res) => {
 
 exports.getAllAccounts = async (req, res) => {
   try {
-    const accounts = await Account.find({}).sort({ createdAt: -1 });
+    const accounts = await accountService.getAllAccounts();
     return res.status(200).json({
       success: true,
       message: 'Accounts fetched successfully',
@@ -91,17 +85,7 @@ exports.deposit = async (req, res) => {
       });
     }
 
-    const account = await Account.findOne({ accountNo });
-    if (!account) {
-      return res.status(404).json({
-        success: false,
-        message: 'Account not found',
-        data: null,
-      });
-    }
-
-    account.balance += amount;
-    await account.save();
+    const account = await accountService.deposit({ accountNo, amount });
 
     return res.status(200).json({
       success: true,
@@ -110,6 +94,13 @@ exports.deposit = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in deposit:', error);
+    if (error && typeof error.statusCode === 'number') {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+        data: null,
+      });
+    }
     return res.status(500).json({
       success: false,
       message: 'Failed to deposit amount',
@@ -138,25 +129,7 @@ exports.withdraw = async (req, res) => {
       });
     }
 
-    const account = await Account.findOne({ accountNo });
-    if (!account) {
-      return res.status(404).json({
-        success: false,
-        message: 'Account not found',
-        data: null,
-      });
-    }
-
-    if (account.balance < amount) {
-      return res.status(400).json({
-        success: false,
-        message: 'Insufficient balance',
-        data: null,
-      });
-    }
-
-    account.balance -= amount;
-    await account.save();
+    const account = await accountService.withdraw({ accountNo, amount });
 
     return res.status(200).json({
       success: true,
@@ -165,6 +138,13 @@ exports.withdraw = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in withdraw:', error);
+    if (error && typeof error.statusCode === 'number') {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+        data: null,
+      });
+    }
     return res.status(500).json({
       success: false,
       message: 'Failed to withdraw amount',
@@ -174,9 +154,6 @@ exports.withdraw = async (req, res) => {
 };
 
 exports.transfer = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
-
   try {
     const {
       senderAccount,
@@ -186,38 +163,30 @@ exports.transfer = async (req, res) => {
     } = req.body || {};
 
     if (!senderAccount) {
-      await session.abortTransaction();
-      session.endSession();
       return res.status(400).json({
         success: false,
-        message: 'Sender account not found',
+        message: 'Sender account is required',
         data: null,
       });
     }
 
     if (!receiverAccount) {
-      await session.abortTransaction();
-      session.endSession();
       return res.status(400).json({
         success: false,
-        message: 'Receiver account not found',
+        message: 'Receiver account is required',
         data: null,
       });
     }
 
     if (senderAccount === receiverAccount) {
-      await session.abortTransaction();
-      session.endSession();
       return res.status(400).json({
         success: false,
-        message: 'Invalid transfer amount',
+        message: 'Cannot transfer to the same account',
         data: null,
       });
     }
 
     if (!isValidPositiveNumber(amount)) {
-      await session.abortTransaction();
-      session.endSession();
       return res.status(400).json({
         success: false,
         message: 'Invalid transfer amount',
@@ -225,102 +194,28 @@ exports.transfer = async (req, res) => {
       });
     }
 
-    const [sender, receiver] = await Promise.all([
-      Account.findOne({ accountNo: senderAccount }).session(session),
-      Account.findOne({ accountNo: receiverAccount }).session(session),
-    ]);
-
-    if (!sender) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(404).json({
-        success: false,
-        message: 'Sender account not found',
-        data: null,
-      });
-    }
-
-    if (!receiver) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(404).json({
-        success: false,
-        message: 'Receiver account not found',
-        data: null,
-      });
-    }
-
-    if (!sender.isKYCVerified) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(400).json({
-        success: false,
-        message: 'Sender not KYC verified',
-        data: null,
-      });
-    }
-
-    if (sender.balance < amount) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(400).json({
-        success: false,
-        message: 'Insufficient balance',
-        data: null,
-      });
-    }
-
-    if (transactionId) {
-      const existingTx = await Transaction.findOne({
-        transactionId,
-      }).session(session);
-
-      if (existingTx) {
-        await session.abortTransaction();
-        session.endSession();
-        return res.status(400).json({
-          success: false,
-          message: 'Duplicate transaction',
-          data: null,
-        });
-      }
-    }
-
-    sender.balance -= amount;
-    receiver.balance += amount;
-
-    await sender.save({ session });
-    await receiver.save({ session });
-
-    if (transactionId) {
-      await Transaction.create(
-        [
-          {
-            transactionId,
-            senderAccountNo: senderAccount,
-            receiverAccountNo: receiverAccount,
-            amount,
-          },
-        ],
-        { session }
-      );
-    }
-
-    await session.commitTransaction();
-    session.endSession();
+    const result = await accountService.transfer({
+      senderAccount,
+      receiverAccount,
+      amount,
+      transactionId,
+    });
 
     return res.status(200).json({
       success: true,
       message: 'Transfer successful',
-      data: {
-        sender,
-        receiver,
-      },
+      data: result,
     });
   } catch (error) {
     console.error('Error in transfer:', error);
-    await session.abortTransaction();
-    session.endSession();
+
+    if (error && typeof error.statusCode === 'number') {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+        data: null,
+      });
+    }
 
     return res.status(500).json({
       success: false,
