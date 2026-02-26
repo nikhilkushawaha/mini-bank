@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  @apply antialiased;
+  @apply antialiased bg-slate-950 text-slate-50;
 }
 
 input,
@@ -12,5 +12,4 @@ select,
 textarea {
   font-family: inherit;
 }
-
 

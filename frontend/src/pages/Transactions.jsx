@@ -191,28 +191,28 @@ function Transactions({ onApiResult }) {
   };
 
   const baseInputClass =
-    'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
+    'w-full rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-sm text-slate-50 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition';
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4">
-      <h2 className="text-lg font-semibold text-slate-800 mb-2">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-lg shadow-slate-950/40 backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-2xl">
+      <h2 className="text-lg font-semibold text-slate-50 mb-2">
         Transactions
       </h2>
-      <p className="text-xs text-slate-500 mb-4">
+      <p className="text-xs text-slate-400 mb-4">
         Deposit, withdraw, or transfer funds between accounts with full
         validation.
       </p>
 
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-4 border-b border-slate-800 pb-2 overflow-x-auto">
         {TABS.map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
-          className={`px-3 py-1.5 rounded-md text-xs font-medium border ${
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
               activeTab === tab
-                ? 'bg-blue-600 text-white border-blue-600 shadow'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                ? 'bg-cyan-500 text-slate-950 shadow-lg shadow-cyan-500/30'
+                : 'bg-slate-800/80 text-slate-100 hover:bg-slate-700'
             }`}
           >
             {tab}
@@ -223,7 +223,7 @@ function Transactions({ onApiResult }) {
       {activeTab === 'Deposit' && (
         <form onSubmit={handleDeposit} className="space-y-4">
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Account Number
             </label>
             <input
@@ -240,7 +240,7 @@ function Transactions({ onApiResult }) {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Amount
             </label>
             <input
@@ -271,7 +271,7 @@ function Transactions({ onApiResult }) {
       {activeTab === 'Withdraw' && (
         <form onSubmit={handleWithdraw} className="space-y-4">
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Account Number
             </label>
             <input
@@ -288,7 +288,7 @@ function Transactions({ onApiResult }) {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Amount
             </label>
             <input
@@ -319,7 +319,7 @@ function Transactions({ onApiResult }) {
       {activeTab === 'Transfer' && (
         <form onSubmit={handleTransfer} className="space-y-4">
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Sender Account
             </label>
             <input
@@ -336,7 +336,7 @@ function Transactions({ onApiResult }) {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Receiver Account
             </label>
             <input
@@ -353,7 +353,7 @@ function Transactions({ onApiResult }) {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-200">
               Amount
             </label>
             <input
@@ -374,7 +374,7 @@ function Transactions({ onApiResult }) {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-cyan-500 to-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/30 hover:from-cyan-400 hover:to-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:opacity-60 disabled:cursor-not-allowed transition"
           >
             {loading ? 'Processing...' : 'Transfer'}
           </button>
